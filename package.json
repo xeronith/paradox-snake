@@ -1,0 +1,15 @@
+{
+  "name": "paradox-snake",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A neon snake prototype with a rewind button: undo mistakes, leave echoes of abandoned timelines, chain combos and ride overdrive.",
+  "license": "MIT",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/",
+    "smoke": "node tests/browser-smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

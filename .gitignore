@@ -1,0 +1,18 @@
+# Dependencies / build output
+node_modules/
+dist/
+build/
+
+# Test & browser artifacts
+tests/artifacts/
+coverage/
+
+# Local tooling and secrets
+.env
+.env.*
+*.local
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
