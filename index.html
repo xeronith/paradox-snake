@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05060f" />
+    <meta
+      name="description"
+      content="PARADOX — a neon snake prototype with a rewind button. Undo your mistakes, leave echoes of abandoned timelines, chain combos and ride overdrive."
+    />
+    <title>PARADOX — snake with a rewind button</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060714'/%3E%3Ccircle cx='24' cy='32' r='13' fill='%235dffb5'/%3E%3Cpath d='M50 18 62 32 50 46 38 32Z' fill='%234fdcff'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true"></div>
+
+    <div id="app" data-status="ready">
+      <header class="hud panel" aria-label="Heads-up display">
+        <div class="hud-cell score-cell">
+          <span class="score-value" id="score">0</span>
+          <div class="score-meta">
+            <span class="hud-label">Score</span>
+            <span class="best-line" id="best-line">Best <b id="best">0</b></span>
+          </div>
+        </div>
+
+        <div class="hud-cell combo-cell">
+          <div class="combo-head">
+            <span class="hud-label">Combo</span>
+            <span class="combo-value" id="combo-value">×1</span>
+          </div>
+          <div class="meter combo-meter" id="combo-meter" data-tier="1" role="progressbar" aria-label="Combo timer">
+            <i id="combo-fill"></i>
+          </div>
+          <div class="overdrive" id="overdrive">
+            <span class="overdrive-label">⚡︎ Overdrive ×2</span>
+            <div class="meter overdrive-meter"><i id="overdrive-fill"></i></div>
+          </div>
+        </div>
+
+        <div class="hud-cell rewind-cell">
+          <span class="hud-label">Rewind</span>
+          <div class="pips" id="pips" aria-label="Rewind charges"></div>
+        </div>
+
+        <div class="hud-cell level-cell">
+          <span class="hud-label">Speed</span>
+          <span class="level-value">LV <b id="level">1</b></span>
+        </div>
+
+        <div class="hud-cell buttons-cell">
+          <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle sound" aria-pressed="false"></button>
+          <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause"></button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage">
+        <canvas id="board" width="720" height="720" aria-label="Paradox game board"></canvas>
+
+        <div class="banner banner-dying" id="banner-dying" hidden role="status">
+          <div class="banner-title">⟲︎ TIME FRACTURE</div>
+          <div class="banner-sub" id="dying-text">Press SPACE to rewind</div>
+          <div class="meter banner-meter"><i id="dying-fill"></i></div>
+        </div>
+
+        <div class="banner banner-rewind" id="banner-rewind" hidden role="status">
+          <span class="rewind-arrows">◀◀</span> REWINDING
+        </div>
+
+        <!-- Start screen -->
+        <section class="overlay screen" id="overlay-start" aria-labelledby="title">
+          <div class="card start-card">
+            <div class="eyebrow">⟲︎ Snake, rewound</div>
+            <h1 id="title" class="title">PARADOX</h1>
+            <p class="tagline">Die. Rewind. Do it better.</p>
+
+            <ul class="mechanics">
+              <li>
+                <span class="chip chip-cyan" aria-hidden="true">⟲︎</span>
+                <div>
+                  <b>Rewind</b>
+                  <p>Undo the last 2.6 seconds of play. Crash, and time freezes so you can rewind out of it.</p>
+                </div>
+              </li>
+              <li>
+                <span class="chip chip-cyan" aria-hidden="true">◆</span>
+                <div>
+                  <b>Paradox shard</b>
+                  <p>Every 3rd fruit drops a shard. Grab it for +1 rewind charge (max 3).</p>
+                </div>
+              </li>
+              <li>
+                <span class="chip chip-pink" aria-hidden="true">⚡︎</span>
+                <div>
+                  <b>Overdrive</b>
+                  <p>Every 4th fruit drops an orb: 6 seconds of double score and faster slithering.</p>
+                </div>
+              </li>
+              <li>
+                <span class="chip chip-amber" aria-hidden="true">●</span>
+                <div>
+                  <b>Chain combos</b>
+                  <p>Eat again before the combo bar empties to grow your multiplier, up to ×5.</p>
+                </div>
+              </li>
+            </ul>
+
+            <p class="keys keys-desktop">
+              <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> or <kbd>WASD</kbd> move
+              <span class="sep">·</span> <kbd>Space</kbd> rewind
+              <span class="sep">·</span> <kbd>P</kbd> pause
+              <span class="sep">·</span> <kbd>M</kbd> mute
+            </p>
+            <p class="keys keys-touch">
+              Swipe or tap the pad to steer
+              <span class="sep">·</span> tap <b>⟲︎ Rewind</b> to undo 2.6 seconds
+            </p>
+
+            <button class="cta" id="btn-start" type="button"><span>Start run</span><small>Enter</small></button>
+            <p class="footnote">Walls and your own tail are fatal — unless you rewind.</p>
+          </div>
+        </section>
+
+        <!-- Pause -->
+        <section class="overlay screen" id="overlay-pause" hidden aria-labelledby="pause-title">
+          <div class="card small-card">
+            <div class="eyebrow">Take a breath</div>
+            <h2 id="pause-title" class="title title-sm">PAUSED</h2>
+            <button class="cta" id="btn-resume" type="button"><span>Resume</span><small>P</small></button>
+          </div>
+        </section>
+
+        <!-- Game over -->
+        <section class="overlay screen" id="overlay-over" hidden aria-labelledby="over-title">
+          <div class="card over-card" id="over-card">
+            <div class="eyebrow" id="over-eyebrow">Signal lost</div>
+            <h2 id="over-title" class="title title-sm">GAME OVER</h2>
+            <div class="final-score">
+              <span id="final-score">0</span>
+              <small id="final-best"></small>
+            </div>
+            <dl class="stats">
+              <div><dt>Fruits</dt><dd id="stat-fruits">0</dd></div>
+              <div><dt>Best combo</dt><dd id="stat-combo">×1</dd></div>
+              <div><dt>Rewinds</dt><dd id="stat-rewinds">0</dd></div>
+              <div><dt>Time</dt><dd id="stat-time">0:00</dd></div>
+            </dl>
+            <button class="cta" id="btn-again" type="button"><span>Play again</span><small>Enter</small></button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="touch" id="touch" aria-label="Touch controls">
+        <div class="dpad">
+          <button class="tbtn up" type="button" data-dir="up" aria-label="Move up">▲</button>
+          <button class="tbtn left" type="button" data-dir="left" aria-label="Move left">◀</button>
+          <span class="dpad-core" aria-hidden="true"></span>
+          <button class="tbtn right" type="button" data-dir="right" aria-label="Move right">▶</button>
+          <button class="tbtn down" type="button" data-dir="down" aria-label="Move down">▼</button>
+        </div>
+        <button class="tbtn rewind-btn" id="btn-touch-rewind" type="button" aria-label="Rewind time">
+          <span aria-hidden="true">⟲︎</span>
+          <small>Rewind</small>
+        </button>
+      </footer>
+
+      <footer class="legend" id="legend">
+        <span><i class="dot amber"></i>Fruit <b>+10 × combo</b></span>
+        <span><i class="dot cyan"></i>Shard <b>+1 rewind</b></span>
+        <span><i class="dot pink"></i>Orb <b>overdrive ×2</b></span>
+        <span class="legend-keys"><kbd>Space</kbd> rewind <span class="sep">·</span> <kbd>P</kbd> pause</span>
+      </footer>
+    </div>
+
+    <noscript><p class="noscript">PARADOX needs JavaScript to run. Please enable it and reload.</p></noscript>
+
+    <script src="src/engine.js"></script>
+    <script src="src/audio.js"></script>
+    <script src="src/render.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>
